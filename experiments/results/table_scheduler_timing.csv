@@ -1,0 +1,2 @@
+device,num_models,num_candidate_gpus,mean_ms,median_ms,p95_ms
+cpu,10,8,10.353172359522432,8.60787503188476,18.080573010956858

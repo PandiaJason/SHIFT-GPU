@@ -79,24 +79,24 @@
 };
 
 % ==================== STAGE 4: KEY RESULTS ====================
-\node[card=cgreen, right=0.9cm of col3, minimum width=5.3cm, minimum height=4.8cm] (col4) {
-    {\head{cgreen}{4. Empirical Results (4,163 Runs)}}\\[0.5em]
+\node[card=cgreen, right=0.9cm of col3, minimum width=5.5cm, minimum height=4.8cm] (col4) {
+    {\head{cgreen}{4. Decision \& Error Outcomes (4,163 Runs)}}\\[0.5em]
     \begin{tabular}{ll}
-    $\bullet$ LOGO ITL MdAPE: & \textbf{6.83\%} vs.\ 11.98\% XGB\\
-    $\bullet$ vs.\ XGB+Roofline: & \textbf{6.83\%} vs.\ 10.68\% (\textbf{$-$36.1\%})\\
-    $\bullet$ LOLO (42 LLMs): & \textbf{6.21\%} vs.\ 7.72\% XGB\\
-    $\bullet$ 5-Seed Single Mean: & \textbf{7.22\% $\pm$ 0.75\%}\\
-    $\bullet$ SLA Violations: & \textbf{0 / 125 (0.0\%)} across\\
-    & all $T_{\max} \in [20, 40]$\,ms\\
-    $\bullet$ Naive Min-TDP Viol.: & 31.2\%--51.2\% (Unfiltered)\\
-    $\bullet$ Upper Cov.\ (Shift): & \textbf{86.8\%} (vs.\ 82.8\% Uncal.)
+    $\bullet$ SLA Violations (20--40\,ms): & \textbf{0 / 125 (0.0\%)} Calibrated\\
+    $\bullet$ Workload Acceptance: & \textbf{125 / 125 (0\% Abstain)}\\
+    $\bullet$ Cluster Power (35 / 20\,ms): & \textbf{123.2 W / 129.3 W}\\
+    $\bullet$ Point / Min-TDP Viol.: & Up to 2.4\% / 31.2--51.2\%\\
+    $\bullet$ Upper Cov.\ (Shift): & \textbf{86.8\%} (vs.\ 82.8\% Uncal.)\\
+    $\bullet$ LOGO ITL MdAPE: & \textbf{6.83\%} (MLP \textbf{6.42\%})\\
+    $\bullet$ vs.\ Trees (XGB+Roof / XGB): & 10.68\% / 11.98\%\\
+    $\bullet$ LOLO (42 LLMs): & \textbf{6.21\%} vs.\ 7.72\% XGB
     \end{tabular}
 };
 
 % Center title cleanly over col1..col4
 \path (col1.north west) -- (col4.north east) coordinate[midway] (topmid);
 \node[align=center, font=\large\bfseries, anchor=south] (title) at ($(topmid)+(0, 1.1)$)
-    {SHIFT-GPU: Shift-Aware, Risk-Calibrated and Physics-Guided LLM Hardware Selection};
+    {SHIFT-GPU: SLA-Constrained GPU Selection Under Latency Uncertainty on Held-Out Hardware};
 \node[align=center, font=\footnotesize, text=gray!80!black, anchor=south] (sub) at ($(topmid)+(0, 0.5)$)
     {Jason Pandian $\cdot$ Department of Information Technology, Nehru Institute of Technology $\cdot$ Target Journal: Elsevier SUSCOM};
 

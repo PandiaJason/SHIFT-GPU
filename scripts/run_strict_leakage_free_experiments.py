@@ -189,6 +189,88 @@ class FlatMLPModel(nn.Module):
         return F.softplus(self.head(z).squeeze(-1)), self.unc_head(z).squeeze(-1)
 
 
+def build_replay_dicts(df_source, agg_mode="mean", extra_arr=None):
+    """Aggregate repeated measurements per (model, scenario, gpu_db_name) group."""
+    work_df = df_source.copy()
+    if extra_arr is not None:
+        work_df["_extra_arr"] = extra_arr
+    grp = work_df.groupby(["model", "scenario", "gpu_db_name"], as_index=False, sort=(agg_mode != "last_row"))
+    if agg_mode == "mean":
+        df_agg = grp.mean(numeric_only=True)
+    elif agg_mode == "median":
+        df_agg = grp.median(numeric_only=True)
+    elif agg_mode == "worst_itl":
+        agg_cols = {
+            "itl_roofline": "mean", "itl_pred_xgb": "mean", "itl_pred_xgb_roof": "mean",
+            "itl_xgb_upper": "mean", "itl_pred_pican": "mean", "itl_bound_upper": "mean",
+            "power_pred_pican": "mean", "power_pred_xgb": "mean",
+            "thermal_design_power_w": "mean", "power_true": "mean", "itl_true": "max",
+        }
+        if extra_arr is not None:
+            agg_cols["_extra_arr"] = "mean"
+        df_agg = grp.agg(agg_cols)
+    elif agg_mode == "last_row":
+        df_agg = work_df.groupby(["model", "scenario", "gpu_db_name"], as_index=False, sort=False).last()
+    else:
+        raise ValueError(f"Unknown agg_mode: {agg_mode}")
+
+    p_dict, t_dict = {}, {}
+    for _, row in df_agg.iterrows():
+        k = (row["model"], row["scenario"], row["gpu_db_name"])
+        p_dict[k] = {
+            "itl_roofline": row["itl_roofline"],
+            "itl_xgb_point": row["itl_pred_xgb"],
+            "itl_xgb_roof_point": row["itl_pred_xgb_roof"],
+            "itl_xgb_upper": row["itl_xgb_upper"],
+            "itl_pican_point": row["itl_pred_pican"],
+            "itl_pican_upper": row["itl_bound_upper"],
+            "power_pred_pican": row["power_pred_pican"],
+            "power_pred_xgb": row["power_pred_xgb"],
+            "tdp": row["thermal_design_power_w"],
+        }
+        if extra_arr is not None:
+            p_dict[k]["_extra_arr"] = row["_extra_arr"]
+        t_dict[k] = {"power_true": row["power_true"], "itl_true": row["itl_true"]}
+    w_df = df_agg[["model", "scenario"]].drop_duplicates().reset_index(drop=True)
+    return p_dict, t_dict, w_df
+
+
+def evaluate_e6_replay_tables(df_preds, unique_gpus):
+    """Evaluate E6 selection policies and save 35 ms, multi-SLA, and replay-sensitivity CSVs."""
+    pred_dict, true_dict, unique_workloads = build_replay_dicts(df_preds, agg_mode="mean")
+    policies_rec = [
+        "min_tdp_naive", "min_tdp_roofline", "xgb_point", "xgb_roof_point",
+        "xgb_calibrated", "pican_point", "shift_gpu_calibrated", "oracle",
+    ]
+
+    sensitivity_records = []
+    rec_35_records = []
+    for sla_s in [0.020, 0.025, 0.030, 0.035, 0.040]:
+        engine = DecisionEngine(t_max=sla_s, sla_penalty_factor=5.0, abstention_penalty=50.0)
+        for pol in policies_rec:
+            res = engine.evaluate_recommendations(unique_workloads, unique_gpus, pred_dict, true_dict, policy=pol)
+            sensitivity_records.append(res)
+            if abs(sla_s - 0.035) < 1e-6:
+                rec_35_records.append(res)
+                print(f"  [35ms mean-agg] {pol:22s}: Acc={res['accepted_workloads']}/125 | Viol={res['violation_fraction_str']} ({res['violation_rate_pct']:.1f}%) | Pwr={res['mean_power_watts']:.2f}W | Regret={res['mean_regret']:.1f}")
+
+    df_rec_35 = pd.DataFrame(rec_35_records)
+    df_rec_35.to_csv(os.path.join(RESULTS_DIR, "table_e6_decision_recommendations.csv"), index=False)
+    pd.DataFrame(sensitivity_records).to_csv(os.path.join(RESULTS_DIR, "table_e6_sla_sensitivity.csv"), index=False)
+
+    replay_sens_rows = []
+    for agg_mode in ["mean", "median", "worst_itl", "last_row"]:
+        pd_a, td_a, wl_a = build_replay_dicts(df_preds, agg_mode=agg_mode)
+        for sla_s in [0.020, 0.025, 0.030, 0.035, 0.040]:
+            eng = DecisionEngine(t_max=sla_s, sla_penalty_factor=5.0, abstention_penalty=50.0)
+            for pol in ["min_tdp_roofline", "xgb_point", "xgb_roof_point", "xgb_calibrated", "pican_point", "shift_gpu_calibrated", "oracle"]:
+                r_a = eng.evaluate_recommendations(wl_a, unique_gpus, pd_a, td_a, policy=pol)
+                r_a["aggregation_rule"] = agg_mode
+                replay_sens_rows.append(r_a)
+    pd.DataFrame(replay_sens_rows).to_csv(os.path.join(RESULTS_DIR, "table_e6_replay_sensitivity.csv"), index=False)
+    return df_rec_35
+
+
 def main():
     t_start = time.time()
     print("=" * 80)
@@ -389,7 +471,9 @@ def main():
 
         models_by_gpu[holdout_gpu] = {
             "itl_models": [copy.deepcopy(m) for m in itl_models],
+            "pwr_models": [copy.deepcopy(m) for m in pwr_models],
             "scaler_w": sw_i, "scaler_h_itl": sh_i,
+            "scaler_w_pwr": sw_p, "scaler_h_pwr": sh_p,
             "calibrator": calibrator, "shift_dist": shift_dist,
             "train_idx": train_idx, "cal_idx": cal_idx, "test_idx": test_idx,
         }
@@ -493,40 +577,49 @@ def main():
     # -------------------------------------------------------------------
     # Phase 3: Production Recommendation via DecisionEngine (Exact Eq. 2)
     # -------------------------------------------------------------------
-    print("\n>>> Phase 3: Production Hardware Recommendation Benchmark (DecisionEngine)...")
-    pred_dict = {}
-    true_dict = {}
-    for _, row in df_preds.iterrows():
-        k = (row["model"], row["scenario"], row["gpu_db_name"])
-        pred_dict[k] = {
-            "itl_roofline": row["itl_roofline"],
-            "itl_xgb_point": row["itl_pred_xgb"],
-            "itl_xgb_roof_point": row["itl_pred_xgb_roof"],
-            "itl_pican_point": row["itl_pred_pican"],
-            "itl_pican_upper": row["itl_bound_upper"],
-            "power_pred_pican": row["power_pred_pican"],
-            "power_pred_xgb": row["power_pred_xgb"],
-            "tdp": row["thermal_design_power_w"],
-        }
-        true_dict[k] = {"power_true": row["power_true"], "itl_true": row["itl_true"]}
+    print("\n>>> Phase 3: Production Hardware Recommendation Benchmark (Predefined Mean Aggregation + Replay Sensitivity)...")
+    df_rec_35 = evaluate_e6_replay_tables(df_preds, unique_gpus)
 
-    unique_workloads = df_preds[["model", "scenario"]].drop_duplicates().reset_index(drop=True)
-    policies_rec = ["min_tdp_naive", "min_tdp_roofline", "xgb_point", "xgb_roof_point", "pican_point", "shift_gpu_calibrated", "oracle"]
-
-    sensitivity_records = []
-    rec_35_records = []
-    for sla_s in [0.020, 0.025, 0.030, 0.035, 0.040]:
-        engine = DecisionEngine(t_max=sla_s, sla_penalty_factor=5.0, abstention_penalty=50.0)
-        for pol in policies_rec:
-            res = engine.evaluate_recommendations(unique_workloads, unique_gpus, pred_dict, true_dict, policy=pol)
-            sensitivity_records.append(res)
-            if abs(sla_s - 0.035) < 1e-6:
-                rec_35_records.append(res)
-                print(f"  [35ms] {pol:22s}: Acc={res['accepted_workloads']}/125 | Viol={res['violation_fraction_str']} ({res['violation_rate_pct']:.1f}%) | Pwr={res['mean_power_watts']:.1f}W | Regret={res['mean_regret']:.1f}")
-
-    df_rec_35 = pd.DataFrame(rec_35_records)
-    df_rec_35.to_csv(os.path.join(RESULTS_DIR, "table_e6_decision_recommendations.csv"), index=False)
-    pd.DataFrame(sensitivity_records).to_csv(os.path.join(RESULTS_DIR, "table_e6_sla_sensitivity.csv"), index=False)
+    # Single-query CPU decision latency benchmark (5-seed ITL + 5-seed Power + Conformal + SLA filter across 8 GPUs)
+    first_fold = next(iter(models_by_gpu.values()))
+    w_itl_dim_q = first_fold["scaler_w"].n_features_in_ + scenario_dummies.shape[1]
+    h_itl_dim_q = first_fold["scaler_h_itl"].n_features_in_
+    w_pwr_dim_q = first_fold["scaler_w_pwr"].n_features_in_ + scenario_dummies.shape[1]
+    h_pwr_dim_q = first_fold["scaler_h_pwr"].n_features_in_
+    w_itl_cpu = torch.randn(len(unique_gpus), w_itl_dim_q, dtype=torch.float32)
+    h_itl_cpu = torch.randn(len(unique_gpus), h_itl_dim_q, dtype=torch.float32)
+    w_pwr_cpu = torch.randn(len(unique_gpus), w_pwr_dim_q, dtype=torch.float32)
+    h_pwr_cpu = torch.randn(len(unique_gpus), h_pwr_dim_q, dtype=torch.float32)
+    t_roof_q = np.full(len(unique_gpus), 0.015, dtype=np.float64)
+    tdp_q = np.full(len(unique_gpus), 300.0, dtype=np.float64)
+    shift_q = float(first_fold["shift_dist"])
+    itl_cpu_models = [copy.deepcopy(m).cpu().eval() for m in first_fold["itl_models"]]
+    pwr_cpu_models = [copy.deepcopy(m).cpu().eval() for m in first_fold["pwr_models"]]
+    cal_q = first_fold["calibrator"]
+    for _ in range(25):
+        p_w, s_w, _ = aggregate_itl_ensemble(itl_cpu_models, w_itl_cpu, h_itl_cpu, t_roof_q)
+        _ = cal_q.get_prediction_intervals(p_w, s_w, hw_shift_score=shift_q)
+        _ = aggregate_power_ensemble(pwr_cpu_models, w_pwr_cpu, h_pwr_cpu, tdp_q)
+    q_times_ms = []
+    for _ in range(250):
+        t_q0 = time.perf_counter()
+        p_q, s_q, _ = aggregate_itl_ensemble(itl_cpu_models, w_itl_cpu, h_itl_cpu, t_roof_q)
+        _, t_up_q = cal_q.get_prediction_intervals(p_q, s_q, hw_shift_score=shift_q)
+        p_pwr_q = aggregate_power_ensemble(pwr_cpu_models, w_pwr_cpu, h_pwr_cpu, tdp_q)
+        feas = [(unique_gpus[idx], p_pwr_q[idx]) for idx in range(len(unique_gpus)) if t_up_q[idx] <= 0.035]
+        feas.sort(key=lambda x: x[1])
+        _ = feas[0][0] if feas else None
+        q_times_ms.append((time.perf_counter() - t_q0) * 1000.0)
+    timing_summary = {
+        "device": "cpu",
+        "num_models": len(itl_cpu_models) + len(pwr_cpu_models),
+        "num_candidate_gpus": len(unique_gpus),
+        "mean_ms": float(np.mean(q_times_ms)),
+        "median_ms": float(np.median(q_times_ms)),
+        "p95_ms": float(np.percentile(q_times_ms, 95)),
+    }
+    pd.DataFrame([timing_summary]).to_csv(os.path.join(RESULTS_DIR, "table_scheduler_timing.csv"), index=False)
+    print(f"  [Timing] 10-model 8-GPU scheduling query on CPU: mean={timing_summary['mean_ms']:.2f}ms, median={timing_summary['median_ms']:.2f}ms, p95={timing_summary['p95_ms']:.2f}ms")
 
     # -------------------------------------------------------------------
     # Phase 4: Independent 5-Seed Ablation Study (E7)
@@ -615,15 +708,15 @@ def main():
         preds_abl_b[test_idx] = pte_b; ub_abl_b[test_idx] = ubb
 
     def eval_point_violations(arr, target_sla=0.035):
+        pd_a, td_a, wl_a = build_replay_dicts(df_preds, agg_mode="mean", extra_arr=arr)
         v, tot = 0, 0
-        idx_map = {(r["model"], r["scenario"], r["gpu_db_name"]): idx for idx, r in df_preds.iterrows()}
-        for _, w_row in unique_workloads.iterrows():
+        for _, w_row in wl_a.iterrows():
             m_name, sc_name = w_row["model"], w_row["scenario"]
             elig = []
             for g in unique_gpus:
                 k = (m_name, sc_name, g)
-                if k in idx_map and arr[idx_map[k]] <= target_sla:
-                    elig.append((pred_dict[k]["power_pred_pican"], true_dict[k]["itl_true"]))
+                if k in pd_a and pd_a[k]["_extra_arr"] <= target_sla:
+                    elig.append((pd_a[k]["power_pred_pican"], td_a[k]["itl_true"]))
             if elig:
                 elig.sort(key=lambda x: x[0])
                 tot += 1
@@ -727,4 +820,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--replay-only" in sys.argv:
+        df_saved = pd.read_csv(os.path.join(RESULTS_DIR, "empirical_predictions.csv"))
+        evaluate_e6_replay_tables(df_saved, df_saved["gpu_db_name"].unique())
+    else:
+        main()

@@ -382,182 +382,131 @@ pandiajason@gmail.com</em></p>
 <hr />
 <h2 id="highlights">Highlights</h2>
 <ul>
-<li>Cuts unseen GPU latency error from 11.98% to 6.83% (-43.0%) over
-XGBoost.</li>
-<li>Outperforms Roofline-augmented XGBoost (10.68% to 6.83%, -36.1%)
-across 8 GPUs.</li>
-<li>Achieves 6.21% LOLO error across 42 LLMs under strict NaN-blinded
-verification.</li>
-<li>Conformal bounds maintain 0/125 SLA violations across 20–40 ms
-latency thresholds.</li>
-<li>Reproducible open-source pipeline, 5-seed benchmarks, and tables
-publicly released.</li>
+<li>Selects GPUs under latency uncertainty on held-out hardware with
+0/125 violations.</li>
+<li>Measures violation, workload acceptance, and power trade-offs across
+20–40 ms.</li>
+<li>Couples Mahalanobis shift-adjusted conformal bounds with 5-seed NLL
+ensembles.</li>
+<li>Roofline neural models achieve 6.42%–6.83% ITL MdAPE
+vs. 10.68%–11.98% trees.</li>
+<li>Validates 4,163 configs across 42 LLMs and 8 GPUs with open code and
+benchmarks.</li>
 </ul>
 <hr />
 <h2 id="abstract">Abstract</h2>
-<p>Selecting optimal hardware accelerators for Large Language Model
-(LLM) serving in heterogeneous cloud clusters is a critical operational
-problem in sustainable computing. In production data centers, exhaustive
-empirical profiling across models, batch sizes, and GPU generations is
-environmentally and financially prohibitive. While metadata-driven
-predictors estimate power draw and latency, existing models suffer
-severe performance degradation when evaluating unseen GPU architectures,
-causing Service Level Agreement (SLA) violations and excessive energy
-consumption. To resolve this, we present <strong>SHIFT-GPU</strong>, a
-framework uniting physics-guided deep residual ensembles,
-heteroscedastic and epistemic covariate-shift calibration, and
-constrained admission control. At its core is <strong>PICAN</strong>
-(<em>Physics-Informed Cross-Attention Network</em>), which couples a
-deterministic microarchitectural Roofline latency bound with decoupled
-workload–hardware latent encoders (<span class="math inline">\(w_x, h_g
-\in \mathbb{R}^d\)</span>), smooth multiplicative exponential residuals
-(<span class="math inline">\(\hat{T} = T_{\text{roof}} \cdot
-\exp(\mathrm{softplus}(r_\theta))\)</span>), and Gaussian Negative
-Log-Likelihood uncertainty estimation across a 5-seed ensemble. To
-manage microarchitectural domain shift, SHIFT-GPU incorporates
-shift-adjusted conformal upper bounds scaled by Mahalanobis hardware
-discrepancy. We also evaluate few-shot FiLM calibration (<span
-class="math inline">\(k \in \{1, 3, 5\}\)</span>) across probing
-heuristics, finding that uniform random probing (7.37%–7.38% MdAPE)
-outperforms boundary-targeted heuristics (7.93%–8.10%) while zero-shot
-5-seed ensembles already anchor global generalization. Evaluated under a
-NaN-blinded zero-leakage protocol across 4,163 production configurations
-spanning 42 open-source LLMs (0.12B–27B parameters) and 8 NVIDIA GPU
-architectures, SHIFT-GPU reduces Leave-One-GPU-Out (LOGO) inter-token
-latency error from 11.98% (matched XGBoost rerun) and 10.68%
-(Roofline-augmented XGBoost) down to <strong>6.83% MdAPE</strong>
-(relative reductions of 43.0% and 36.1%, respectively; single-seed mean
-7.22% <span class="math inline">\(\pm\)</span> 0.75%), achieves
-3.31%–6.55% error across modern accelerators (L4, H100, L40S, A30,
-H200), and reaches <strong>6.21% MdAPE</strong> under 42-model
-Leave-One-LLM-Out (LOLO) generalization (vs. 7.72% for XGBoost). Under
-production cluster selection across all evaluated SLAs (<span
-class="math inline">\(T_{\max} \in \{20, 25, 30, 35, 40\}\)</span> ms),
-risk-calibrated SHIFT-GPU records <strong>0 violations out of 125
-accepted workloads (0.0%, 0 abstentions)</strong>, whereas naive Minimum
-TDP incurs 31.2%–51.2% violations, Roofline-only Minimum TDP incurs
-5.6%–24.8% violations, and uncalibrated point predictors incur up to
-2.4% violations.</p>
+<p>Selecting GPUs for Large Language Model (LLM) inference under Service
+Level Agreement (SLA) constraints typically requires profiling every
+candidate accelerator. While recent methods predict unseen-GPU latency
+and power, optimize serving cost across profiled heterogeneous GPUs, or
+route across pre-deployed endpoints using conformal bounds, operators
+still lack a calibrated selector that minimizes power draw on held-out,
+unprofiled GPUs.</p>
+<p>We introduce <strong>SHIFT-GPU</strong>, an applied systems framework
+that converts calibrated estimates of mean inter-token latency (ITL)
+into power-minimizing GPU placement decisions on unseen hardware. Its
+selector combines five Roofline-guided neural ensemble members trained
+with Gaussian negative log-likelihood and conformal intervals scaled by
+a Mahalanobis hardware-distance heuristic, picking the
+lowest-predicted-power GPU whose empirical upper latency bound meets the
+SLA. Evaluated via leave-one-GPU-out validation across 4,163
+configurations covering 42 LLMs and eight NVIDIA GPUs, SHIFT-GPU reduces
+ITL median absolute percentage error (MdAPE) to <strong>6.83%</strong>
+versus 11.98% for matched XGBoost and 10.68% for Roofline-augmented
+XGBoost; a flat Roofline MLP achieves 6.42%, leaving any cross-attention
+advantage unestablished. The shift-scaled upper bound reaches 86.8%
+held-out empirical coverage. In offline replay over 125 workloads across
+five thresholds (20–40 ms), calibrated SHIFT-GPU accepts all workloads
+with zero observed SLA violations under mean, median, worst-case, and
+last-row aggregation (123.2 W at 35 ms; 129.3 W at 20 ms). At 20 ms,
+conformal-calibrated XGBoost incurs 2 violations at nearly identical
+power (129.1 W), whereas at 35 ms it matches zero violations at lower
+power (113.7 W). In leave-one-LLM-out validation, SHIFT-GPU reaches
+6.21% versus 7.72% for matched XGBoost, while small-shot FiLM probing
+increases median error relative to the zero-shot ensemble. Code and
+benchmarks are publicly available at
+<code>https://github.com/PandiaJason/SHIFT-GPU</code>.</p>
 <p><strong>Keywords:</strong> Large Language Models, GPU Infrastructure,
 Physics-Informed Neural Networks, Conformal Prediction, Active Learning,
 Sustainable Computing.</p>
 <hr />
 <h2 id="introduction">1. Introduction</h2>
-<p>The exponential growth of generative artificial intelligence and
-Large Language Models (LLMs) has introduced unprecedented computational
-and environmental demands on cloud data center infrastructure [1, 2, 3].
-In contemporary enterprise deployments, inference represents the
-dominant fraction of the total operational expenditure and carbon
-footprint over a model’s operational lifecycle. Serving autoregressive
-transformer architectures requires maintaining strict Service Level
-Agreements (SLAs)—typically specified as an upper bound on mean
-Inter-Token Latency (ITL) or Time to First Token (TTFT)—while
-simultaneously minimizing total cluster energy consumption and
-operational power draw [4, 5].</p>
-<p>To optimize throughput per Watt, modern cloud providers deploy
-heterogeneous GPU clusters spanning multiple architectural generations,
-including NVIDIA Hopper (H100, H200), Ada Lovelace (L40S, L4), Ampere
-(A100, A30), Turing (T4), and Volta (V100). When an infrastructure
-operator seeks to deploy a new LLM workload, they must decide: <em>Which
-GPU candidate satisfies the required latency SLA with the lowest
-operational power draw?</em></p>
-<p>In the sustainable computing literature, optimizing data center
-hardware allocation and operational energy has evolved from virtualized
-machine consolidation [5, 6] and server node-level power capping
-coordination [7] toward multi-objective optimization for ML inference
-configurations [8] and predictive perception layers for LLM serving on
-high-performance computing clusters [9]. Furthermore, queueing-theoretic
-studies in this journal have revealed that aggressive power minimization
-risks severe tail latency spikes when operational envelopes are
-improperly matched to workload demands [10], while macroscopic analyses
-of AI inference energy have proven that naive parameter scaling fails to
-capture memory-bandwidth bottlenecks [3].</p>
-<p>Traditionally, answering the hardware selection question requires
-exhaustive physical profiling: systematically deploying the LLM across
-every candidate accelerator under varying prompt lengths, concurrency
-arrival rates, and batch sizes. However, with dozens of active
-foundation models and hundreds of potential accelerator configurations,
-empirical profiling incurs massive energy consumption, creates severe
-scheduling overhead, and delays workload onboarding.</p>
-<p>To bypass exhaustive profiling, recent work has explored
-metadata-based regression models. Notably, WattGPU [11] demonstrated
-that tree ensembles (XGBoost) trained on public LLM parameters and
-static GPU specifications can predict inference power and latency.
-However, as demonstrated in our empirical baseline analysis, existing
-metadata models suffer from a fundamental failure mode:
-<strong>microarchitectural covariate shift on unseen hardware</strong>.
-When evaluated in-distribution (standard 5-fold cross-validation), tree
-models achieve an impressive Median Absolute Percentage Error (MdAPE) of
-2.84% for latency and 2.45% for power. Yet, when evaluated under
-Leave-One-GPU-Out (LOGO)—simulating the arrival of an unfamiliar
-hardware architecture—the latency prediction error surges by over 300%
-to 11.98% (and exceeds 17% on modern architectures such as L4 and
-A30).</p>
-<p>In a production scheduling environment, this degradation is severe.
-Because point-estimate models lack calibrated uncertainty bounds and
-microarchitectural inductive biases, they frequently recommend
-under-provisioned GPUs that suffer uncalibrated SLA violations or
-over-provisioned accelerators that waste substantial energy.</p>
+<p>Large Language Model (LLM) inference is a growing driver of data
+center energy demand and operating cost [1, 2, 3]. In production
+deployments, inference dominates lifecycle energy, and operators must
+meet latency Service Level Agreements (SLAs)—typically specified on mean
+Inter-Token Latency (ITL) or Time to First Token (TTFT)—while keeping
+cluster power low [4, 5].</p>
+<p>To balance speed and power, cloud clusters mix GPUs across NVIDIA
+generations (Volta V100, Turing T4, Ampere A100/A30, Ada L4/L40S, and
+Hopper H100/H200). Matching each LLM to the lowest-power SLA-compliant
+GPU typically requires exhaustive physical profiling across batch sizes
+and arrival rates, which wastes energy and delays deployment.</p>
+<p>Recent sustainable computing studies tackle hardware allocation
+through server consolidation [5, 6], power capping coordination [7],
+multi-objective configuration optimization [8], and predictive serving
+layers [9], while queueing analyses examine power versus response-time
+trade-offs [10] and empirical surveys track inference energy trends
+beyond parameter counts [3].</p>
+<p>To bypass exhaustive profiling, WattGPU [11] trained XGBoost [12] on
+public LLM metadata and GPU specifications to predict power and ITL on
+unseen GPUs, while Imai et al. [13] paired analytical Roofline bounds
+[14] with learned ML latency corrections for vLLM and Triton serving.
+Closer to hardware selection, FlexLLM [15] optimizes deployment cost on
+heterogeneous GPUs via lightweight profiling and Linear Correction
+Functions, and Rif’an et al. [16] apply split-conformal bounds to route
+requests across pre-deployed endpoints under stale telemetry. However,
+existing methods either stop at point predictions or optimize cost and
+routing on profiled, already-deployed hardware rather than minimizing
+power draw on held-out, unprofiled GPUs—an open direction explicitly
+noted in WattGPU [11]. Under our zero-leakage Leave-One-GPU-Out (LOGO)
+rerun dropping identifier columns, matched XGBoost ITL error jumps from
+2.84% in-distribution to 11.98% on unseen GPUs (10.68% with Roofline
+residual targets).</p>
 <h3 id="research-contributions">1.1 Research Contributions</h3>
-<p>To resolve this fundamental gap, this paper presents
-<strong>SHIFT-GPU</strong>, an end-to-end computer science framework for
-shift-aware, risk-calibrated, and physics-guided hardware selection. The
-core scientific contributions of this work are:</p>
+<p>We present <strong>SHIFT-GPU</strong>, a framework centered on
+<strong>calibrated, power-minimizing GPU selection under mean ITL
+constraints on held-out hardware</strong>. Relative to unseen-GPU
+prediction (WattGPU [11]), Roofline-driven ML latency estimation (Imai
+et al. [13]), heterogeneous cost optimization (FlexLLM [15]), and
+conformal routing over live endpoints (Rif’an et al. [16]), our main
+contributions are:</p>
 <ol type="1">
-<li><strong>PICAN Architecture (Physics-Informed Cross-Attention
-Network):</strong> We design a neural architecture that integrates a
-deterministic microarchitectural Roofline latency lower bound (<span
-class="math inline">\(T_{\text{roof}} = \max\left(\frac{2
-N_{\text{params}}}{B_{\text{mem}} \cdot B(s)}, \frac{2
-N_{\text{params}}}{F_{\text{peak}}}\right)\)</span>) into the hypothesis
-space. By decoupling the deterministic physical memory-bandwidth
-streaming floor from learned residual scaling via smooth multiplicative
-exponential residuals (<span class="math inline">\(\hat{T} =
-T_{\text{roof}} \cdot \exp(\mathrm{softplus}(r_\theta))\)</span>) and
-Gaussian NLL variance heads across a 5-seed ensemble, PICAN enforces
-physical consistency across orders of magnitude of latency.</li>
-<li><strong>Empirical Analysis of Bipartite vs. Flat Neural Roofline
-Encoding:</strong> We evaluate bipartite dual-encoder coupling (<span
-class="math inline">\(Q = W_q w_x, K = W_k h_g, V = W_v h_g\)</span>)
-alongside both a flat concatenated MLP + Roofline neural baseline and a
-Roofline-augmented XGBoost baseline (<span class="math inline">\(\log(T
-/ T_{\text{roof}})\)</span> target). We prove mathematically and confirm
-empirically that because pairwise evaluation uses singleton hardware
-tokens (<span class="math inline">\(L_k = 1\)</span>), softmax
-degenerates to 1.0: both PICAN (6.83% MdAPE, 0.0% SLA violations) and
-concatenated MLP+Roofline (6.42% MdAPE, 0.8% SLA violations) fall within
-single-seed variance (<span class="math inline">\(\pm 0.75\%\)</span>),
-whereas both substantially outperform Roofline-augmented XGBoost (10.68%
-MdAPE) and raw XGBoost (11.98% MdAPE). This isolates smooth neural
-Roofline-residual modeling as the true driver of cross-GPU
-generalization over axis-aligned trees.</li>
-<li><strong>Covariate-Shift Conformal Risk Calibration:</strong> We
-formalize shift-adjusted conformal prediction driven by learned
-heteroscedastic NLL variance plus deep-ensemble epistemic variance,
-scaled by microarchitectural Mahalanobis distance in hardware
-specification space, bounding tail latency risk during scheduling.</li>
-<li><strong>Transparent Evaluation of Few-Shot FiLM Adaptation:</strong>
-We benchmark few-shot FiLM parameter calibration (<span
-class="math inline">\(k \in \{1, 3, 5\}\)</span>) without retraining
-backbone weights across uniform random, K-Means diversity, maximal
-uncertainty, and SLA-boundary (ROAA) probing strategies. We report the
-clear empirical finding that when a well-calibrated 5-seed zero-shot
-ensemble already achieves 6.83% MdAPE, small-shot gradient updates
-slightly perturb global MdAPE (7.37%–8.10%) while improving linear
-parity (<span class="math inline">\(r\)</span> from 0.995 to 0.997),
-with Uniform Random proving most robust.</li>
-<li><strong>Comprehensive Zero-Leakage LOGO and LOLO
-Validation:</strong> We conduct an exhaustive evaluation across 4,163
-benchmark configurations spanning 42 open-source LLMs (0.12B–27B
-parameters) and 8 NVIDIA GPU architectures under an automated
-NaN-blinded zero-leakage protocol where blinded predictions match
-identically. Results demonstrate that SHIFT-GPU reduces unseen-GPU error
-from 11.98% (matched XGBoost) and 10.68% (XGBoost + Roofline) down to
-<strong>6.83% MdAPE</strong> (43.0% and 36.1% relative reductions),
-achieves <strong>6.21% MdAPE</strong> in 42-model Leave-One-LLM-Out
-(LOLO) generalization, and eliminates SLA violations (<strong>0 / 125
-accepted workloads</strong>) across all latency bounds <span
-class="math inline">\(T_{\max} \in [20, 40]\)</span> ms.</li>
+<li><strong>Uncertainty-Aware GPU Selection on Held-Out
+Hardware:</strong> Formulates an SLA-constrained hardware selector that
+converts calibrated upper latency bounds (<span
+class="math inline">\(\hat{T}_{\text{upper}} \le T_{\max}\)</span>) and
+power estimates (<span class="math inline">\(\hat{P}\)</span>) into
+placement and abstention decisions, measuring trade-offs across observed
+SLA violations, workload acceptance, regret, and cluster power over
+<span class="math inline">\(T_{\max} \in \{20, 25, 30, 35, 40\}\)</span>
+ms (0 observed violations among 125 accepted workloads at every
+threshold).</li>
+<li><strong>Covariate-Shift Conformal Latency Calibration:</strong>
+Combines heteroscedastic Gaussian NLL variance and 5-seed epistemic
+ensemble disagreement (<span
+class="math inline">\(\hat{\sigma}_{\text{total}}\)</span>) with a
+Mahalanobis hardware-distance heuristic, raising held-out upper latency
+coverage from 82.8% to 86.8%.</li>
+<li><strong>Empirical Comparison of Roofline-Guided Neural Predictors
+(PICAN vs. Flat MLP):</strong> Evaluates dual-encoder PICAN
+(<strong>6.83%</strong> ITL MdAPE, 0.0% SLA violations) and a flat
+concatenated Roofline MLP (<strong>6.42%</strong> ITL MdAPE, 0.8%
+violations) alongside Roofline-augmented XGBoost (10.68%) and matched
+XGBoost (11.98%), showing mathematically and empirically that <span
+class="math inline">\(L_k=1\)</span> softmax degenerates to
+1.0—supporting Roofline-guided neural prediction while leaving any
+cross-attention advantage unestablished.</li>
+<li><strong>Transparent Audit of Few-Shot FiLM Probing:</strong>
+Evaluates few-shot FiLM adaptation (<span class="math inline">\(k \in
+\{1, 3, 5\}\)</span>) across uniform random, K-Means diversity, maximal
+uncertainty, and ROAA heuristics, showing that small-shot probes
+increase median latency error (7.37%–8.10%) relative to the zero-shot
+5-seed ensemble (6.83%).</li>
+<li><strong>Reproducible Zero-Leakage LOGO and LOLO Validation:</strong>
+Releases complete code, NaN-blinded verification checks, 5-seed LOGO
+(4,163 configs, 8 GPUs) and 42-fold LOLO (<strong>6.21%</strong>
+vs. 7.72% MdAPE) scripts, and decision-replay tables.</li>
 </ol>
 <hr />
 <h2 id="related-work">2. Related Work</h2>
@@ -580,57 +529,64 @@ dynamic power capping across heterogeneous multi-CPU and multi-GPU
 architectures using reinforcement learning under thermal design
 boundaries.</p>
 <p>With the advent of deep learning and LLMs, Desislavov et al. [3]
-demonstrated that classical parameter-versus-performance scaling laws
-fail to capture non-linear memory and computational saturation, showing
-that operational energy efficiency is governed by arithmetic intensity
-and memory bandwidth bottlenecks. Addressing configuration selection,
-Castaño et al. [8] proposed data-driven multi-objective optimization
-frameworks to navigate Pareto trade-offs across energy, performance, and
-financial cost, identifying zero-shot transfer to newly released
-hardware accelerators as a vital open problem. Complementing these
-empirical systems, Yao et al. [10] proved via queueing theory that
-aggressive power capping creates tail latency instability unless buffer
-margins are calibrated to execution variability, while
+demonstrated that inference-energy consumption trends diverge from naive
+parameter-versus-performance scaling laws. Addressing configuration
+selection, Castaño et al. [8] proposed data-driven multi-objective
+optimization frameworks to navigate Pareto trade-offs across energy,
+performance, and financial cost, identifying zero-shot transfer to newly
+released hardware accelerators as a vital open problem. Complementing
+these empirical systems, Yao et al. [10] studied power consumption and
+response-time trade-offs from a queueing perspective, while
 Aguirre-Usandizaga et al. [9] developed a forecasting-based perception
-layer for energy-aware LLM serving on HPC clusters. SHIFT-GPU unifies
-these principles by embedding an analytical Roofline floor, quantifying
-hardware shift via Mahalanobis discrepancy, and bounding tail latency
-via shift-adjusted conformal prediction.</p>
+layer for energy-aware LLM serving on HPC clusters. SHIFT-GPU builds
+upon this lineage by grounding held-out GPU latency prediction [3, 8, 9]
+in the analytical Roofline model [14] paired with learned residual
+corrections [13], addressing the out-of-distribution vulnerability
+highlighted by Kumar et al. [6] with Mahalanobis-scaled conformal
+intervals, and evaluating power-minimizing GPU selection under empirical
+bounds on mean inter-token latency [5, 10].</p>
 <h3 id="llm-serving-systems-and-performance-characterization">2.2 LLM
 Serving Systems and Performance Characterization</h3>
 <p>Autoregressive LLM inference consists of two distinct operational
 phases: the compute-bound prefill phase and the memory-bandwidth-bound
 decode phase [4]. Modern serving frameworks employ specialized runtime
 mechanisms such as vLLM [4] (PagedAttention and continuous batching) and
-DeepSpeed-Inference [12] (customized transformer kernels and tensor
+DeepSpeed-Inference [17] (customized transformer kernels and tensor
 slicing), yet hardware efficiency remains bounded by the classical
-Roofline model [13]. WattGPU [11] demonstrated that XGBoost trained on
-LLM metadata and GPU specifications can predict power and latency. Under
-our zero-leakage LOGO evaluation dropping identifier columns, XGBoost
-achieves 11.98% ITL MdAPE (10.68% even with Roofline residual targets),
-motivating continuous neural Roofline-residual modeling and calibrated
-uncertainty intervals.</p>
+Roofline model [14]. Building on Roofline bounds, Imai et al. [13]
+combined analytical Roofline performance estimates with ML regression
+corrections to capture serving runtime overheads across vLLM and Triton
+Inference Server. In parallel, WattGPU [11] trained XGBoost [12] on LLM
+metadata and GPU specifications to predict inference power and latency
+for unseen GPUs and LLMs. Closer to cluster placement, FlexLLM [15]
+optimizes latency-constrained deployment cost across heterogeneous GPUs
+using lightweight target profiling and Linear Correction Functions.
+SHIFT-GPU differs along two axes: it targets zero-shot placement on
+completely held-out, unprofiled GPUs and optimizes operational GPU power
+draw (Watts) rather than profiled deployment cost.</p>
 <h3 id="conformal-prediction-and-covariate-shift">2.3 Conformal
 Prediction and Covariate Shift</h3>
 <p>Conformal prediction constructs predictive intervals with
-finite-sample marginal coverage guarantees under exchangeability [14].
+finite-sample marginal coverage guarantees under exchangeability [18].
 When evaluating an unseen accelerator architecture, calibration and test
 examples come from distinct hardware populations, so exchangeability
-cannot be assumed. Tibshirani et al. [15] established weighted conformal
+cannot be assumed. Tibshirani et al. [19] established weighted conformal
 prediction under covariate shift using likelihood-ratio density
 re-weighting, which cannot be reliably estimated across sparse discrete
-hardware specifications. Therefore, SHIFT-GPU uses an empirical
-Mahalanobis distance heuristic to scale interval widths under hardware
-discrepancy and reports observed empirical coverage on held-out
-GPUs.</p>
+hardware specifications. In LLM serving, Rif’an et al. [16] apply
+split-conformal latency bounds to freshness-aware SLO-risk routing
+across pre-deployed cloud-edge endpoints under stale telemetry. By
+contrast, when onboarding unprofiled GPUs no target telemetry exists;
+SHIFT-GPU scales offline conformal intervals empirically by Mahalanobis
+distance under hardware discrepancy to select power-minimal GPUs.</p>
 <h3 id="active-learning-and-few-shot-adaptation">2.4 Active Learning and
 Few-Shot Adaptation</h3>
 <p>Active learning aims to maximize predictive accuracy while minimizing
-labeling budgets [16]. Because passive variance sampling ignores
+labeling budgets [20]. Because passive variance sampling ignores
 asymmetric SLA decision boundaries, we formulate and empirically test
 Regret-Oriented Active Acquisition (ROAA) against uniform random,
 diversity, and uncertainty baselines for ultra-low-shot FiLM adaptation
-[17].</p>
+[21].</p>
 <hr />
 <h2 id="problem-formulation">3. Problem Formulation</h2>
 <h3 id="inference-workload-and-hardware-specification-spaces">3.1
@@ -677,10 +633,12 @@ class="math display">\[g^* = \arg\min_{g \in \mathcal{G}} P(x, g) \quad
 Formulation</h3>
 <p>Relative to the true empirical Oracle accelerator <span
 class="math inline">\(g_{\text{oracle}}\)</span>, operational deployment
-regret is defined as: <span class="math display">\[\mathcal{R}(g^* \mid
-x) = \max\left(0, P(x, g^*) - P(x, g_{\text{oracle}})\right) +
-\lambda_{\text{SLA}} \cdot P(x, g^*) \cdot \mathbb{I}\left(T(x, g^*)
-&gt; T_{\max}\right)\]</span> where <span
+regret is defined as: <span class="math display">\[\begin{aligned}
+\mathcal{R}(g^* \mid x) &amp;= \max\left(0, P(x, g^*) - P(x,
+g_{\text{oracle}})\right) \\
+&amp;\quad + \lambda_{\text{SLA}} \cdot P(x, g^*) \cdot
+\mathbb{I}\left(T(x, g^*) &gt; T_{\max}\right)
+\end{aligned}\]</span> where <span
 class="math inline">\(\lambda_{\text{SLA}} = 5.0\)</span> penalizes SLA
 breaches. If a risk-calibrated policy abstains from admission despite
 <span class="math inline">\(\mathcal{G}_{\text{feas}}^{\text{oracle}}
@@ -690,16 +648,19 @@ assessed.</p>
 <h2 id="the-shift-gpu-methodology">4. The SHIFT-GPU Methodology</h2>
 <figure>
 <img src="figures/fig1_architecture.png"
-alt="Figure 1: Logical abstract architecture and constrained decision pipeline of the SHIFT-GPU framework." />
-<figcaption aria-hidden="true">Figure 1: Logical abstract architecture
-and constrained decision pipeline of the SHIFT-GPU
-framework.</figcaption>
+alt="Figure 1: Architecture and SLA-constrained decision pipeline of the SHIFT-GPU framework (5-seed physics recombination, empirical shift-scaled mean-ITL bound, power-minimizing GPU selection, and optional few-shot calibration probing)." />
+<figcaption aria-hidden="true">Figure 1: Architecture and
+SLA-constrained decision pipeline of the SHIFT-GPU framework (5-seed
+physics recombination, empirical shift-scaled mean-ITL bound,
+power-minimizing GPU selection, and optional few-shot calibration
+probing).</figcaption>
 </figure>
 <h3 id="component-a-deterministic-microarchitectural-roofline-base">4.1
 Component A: Deterministic Microarchitectural Roofline Base</h3>
-<p>Accounting for sequence parallelism <span
-class="math inline">\(B(s)\)</span> (<span
-class="math inline">\(B(\text{server}) = 1.0\)</span>, <span
+<p>Embedding the analytical execution floor of the Roofline model [14]
+and pairing it with learned residual corrections [13], and accounting
+for sequence parallelism <span class="math inline">\(B(s)\)</span>
+(<span class="math inline">\(B(\text{server}) = 1.0\)</span>, <span
 class="math inline">\(B(\text{offline}) = 256.0\)</span>), the
 deterministic Roofline latency lower bound is: <span
 class="math display">\[T_{\text{roof}}(x, g) = \max\left( \frac{2 \cdot
@@ -711,12 +672,14 @@ class="math inline">\(TDP(g)\)</span>.</p>
 Component B: PICAN (Physics-Informed Cross-Attention Network)</h3>
 <p>PICAN couples decoupled workload and hardware encoders (<span
 class="math inline">\(w_x, h_g \in \mathbb{R}^d\)</span>): <span
-class="math display">\[w_x = \text{MLP}_W\left( [x_{\text{cont}}
-\parallel \text{Embed}(s) \parallel \text{Embed}(A_{\text{model}})]
-\right), \quad h_g = \text{MLP}_H\left( [g_{\text{cont}} \parallel
+class="math display">\[\begin{aligned}
+w_x &amp;= \text{MLP}_W\left( [x_{\text{cont}} \parallel \text{Embed}(s)
+\parallel \text{Embed}(A_{\text{model}})] \right), \\
+h_g &amp;= \text{MLP}_H\left( [g_{\text{cont}} \parallel
 \text{Embed}(M_{\text{type}}) \parallel \text{Embed}(A_{\text{gen}})]
-\right)\]</span> <span class="math display">\[Q = W_q w_x, \quad K = W_k
-h_g, \quad V = W_v h_g\]</span> <span
+\right)
+\end{aligned}\]</span> <span class="math display">\[Q = W_q w_x, \quad K
+= W_k h_g, \quad V = W_v h_g\]</span> <span
 class="math display">\[z_{\text{mca}} = \text{Softmax}\left(\frac{Q
 K^T}{\sqrt{d}}\right) V, \quad z = \text{LayerNorm}(w_x +
 z_{\text{mca}})\]</span></p>
@@ -743,21 +706,25 @@ with Smooth L1 regression and Gaussian NLL across <span
 class="math inline">\(M=5\)</span> seeds (<span
 class="math inline">\(\{42, 123, 456, 789, 2026\}\)</span>) for 150
 epochs with cosine annealing: <span
-class="math display">\[\mathcal{L}_{\text{ITL}} =
+class="math display">\[\begin{aligned}
+\mathcal{L}_{\text{ITL}} &amp;=
 \mathrm{SmoothL1}_{\beta=0.05}\!\left(\tilde{r}_\theta,
-r_{\text{true}}\right) + 0.1 \cdot \mathbb{E}\!\left[\frac{1}{2}
-e^{-s_\theta} (r_{\text{true}} - \tilde{r}_\theta)^2 + \frac{1}{2}
-s_\theta\right]\]</span> where <span
+r_{\text{true}}\right) \\
+&amp;\quad + \frac{1}{10}\,\mathbb{E}\!\left[\frac{1}{2} e^{-s_\theta}
+(r_{\text{true}} - \tilde{r}_\theta)^2 + \frac{1}{2} s_\theta\right]
+\end{aligned}\]</span> where <span
 class="math inline">\(\tilde{r}_\theta =
 \mathrm{softplus}(r_\theta)\)</span> and <span
 class="math inline">\(r_{\text{true}} = \log(T /
 T_{\text{roof}})\)</span>. At ensemble inference, aleatoric NLL variance
 and inter-seed epistemic variance combine as: <span
-class="math display">\[\hat{T}(x, g) = T_{\text{roof}}(x, g)\cdot
-\exp\!\left(\frac{1}{M}\sum_{m=1}^M \tilde{r}_\theta^{(m)}\right), \quad
-\hat{\sigma}_{\text{total}}(x, g) = \hat{T}(x,
+class="math display">\[\begin{aligned}
+\hat{T}(x, g) &amp;= T_{\text{roof}}(x, g)\cdot
+\exp\!\left(\frac{1}{M}\sum_{m=1}^M \tilde{r}_\theta^{(m)}\right), \\
+\hat{\sigma}_{\text{total}}(x, g) &amp;= \hat{T}(x,
 g)\sqrt{\frac{1}{M}\sum_{m=1}^M e^{s_\theta^{(m)}} +
-\mathrm{Var}_m\!\left(\tilde{r}_\theta^{(m)}\right)}\]</span></p>
+\mathrm{Var}_m\!\left(\tilde{r}_\theta^{(m)}\right)}
+\end{aligned}\]</span></p>
 <h3
 id="component-c-microarchitectural-covariate-shift-quantification">4.3
 Component C: Microarchitectural Covariate Shift Quantification</h3>
@@ -826,7 +793,7 @@ Ensure: Optimal Hardware Accelerator g*
 <hr />
 <h2 id="experimental-setup">5. Experimental Setup</h2>
 <p>Evaluations use the public WattGPU repository [11] derived from Watt
-Counts [18], comprising 4,163 validated vLLM executions across 42
+Counts [22], comprising 4,163 validated vLLM executions across 42
 open-source LLMs (124M–27B parameters) and 8 NVIDIA GPUs (V100, T4,
 A100, A30, L40S, L4, H100, H200). Under our strict <strong>NaN-blinded
 zero-leakage protocol</strong>, each LOGO fold splits the 7 training
@@ -869,7 +836,7 @@ GPUs)</h4>
 <tbody>
 <tr>
 <td><strong>Inter-Token Latency (ITL)</strong></td>
-<td>Non-Learning Roofline [13]</td>
+<td>Non-Learning Roofline [14]</td>
 <td>38.10</td>
 <td>0.992</td>
 <td><strong>0.822</strong></td>
@@ -1192,7 +1159,7 @@ D_{\text{probe}}\)</span>)</h4>
 <tr>
 <td></td>
 <td>K-Means Feature Diversity</td>
-<td>7.56</td>
+<td>9.11</td>
 <td><strong>0.997</strong></td>
 </tr>
 <tr>
@@ -1219,12 +1186,32 @@ alt="Figure 4: Few-shot FiLM adaptation curves and 0.12B–27B parameter scalabi
 <figcaption aria-hidden="true">Figure 4: Few-shot FiLM adaptation curves
 and 0.12B–27B parameter scalability.</figcaption>
 </figure>
-<h3 id="e6-production-hardware-recommendation-and-sla-regret">6.4 E6:
-Production Hardware Recommendation and SLA Regret</h3>
+<h3 id="e6-sla-constrained-gpu-selection-and-operational-trade-offs">6.4
+E6: SLA-Constrained GPU Selection and Operational Trade-Offs</h3>
+<p>Unlike prior predictors that evaluate latency or power regression
+accuracy alone (WattGPU [11], Imai et al. [13]), heterogeneous cost
+optimizers calibrated on profiled GPUs (FlexLLM [15]), or
+split-conformal routers over pre-deployed endpoints (Rif’an et
+al. [16]), this experiment evaluates the end-to-end decision step on
+held-out hardware: using calibrated latency bounds to choose lower-power
+GPUs under a mean inter-token latency SLA and measuring the resulting
+trade-offs in observed violations, workload acceptance, and cluster
+power draw across 125 cluster workloads.</p>
+<p>Because the 4,163 evaluation rows form 778 unique <span
+class="math inline">\((\text{model}, \text{scenario},
+\text{GPU})\)</span> groups with repeated trials (3–15 repeats per
+group, mean 5.35 runs; systematic ordering drift in power draw where
+first-minus-last group rows differ by <span
+class="math inline">\(+9.86\)</span>~W on average), Tables 4 and 4b
+aggregate repeated measurements per group using a predefined arithmetic
+<code>mean</code> rule, and Table 4c evaluates replay sensitivity across
+<code>mean</code>, <code>median</code>, <code>worst_itl</code> (<span
+class="math inline">\(\max T_{\text{true}}\)</span>), and chronological
+<code>last_row</code> overwrite rules.</p>
 <h4
-id="table-4-production-hardware-recommendation-benchmark-under-35-ms-latency-sla-125-workloads">Table
+id="table-4-production-hardware-recommendation-benchmark-under-35-ms-latency-sla-predefined-mean-aggregation">Table
 4: Production hardware recommendation benchmark under 35 ms latency SLA
-(125 workloads)</h4>
+(predefined mean aggregation)</h4>
 <table style="width:100%;">
 <colgroup>
 <col style="width: 16%" />
@@ -1250,23 +1237,23 @@ id="table-4-production-hardware-recommendation-benchmark-under-35-ms-latency-sla
 <td>125 / 125</td>
 <td>0.0</td>
 <td>44 / 125 (35.2%)</td>
-<td><strong>102.5</strong></td>
-<td>142.9</td>
+<td><strong>107.3</strong></td>
+<td>151.9</td>
 </tr>
 <tr>
 <td>Minimum TDP + Roofline</td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>12 / 125 (9.6%)</td>
-<td>106.3</td>
-<td>65.4</td>
+<td>113.2</td>
+<td>69.7</td>
 </tr>
 <tr>
 <td>Point Estimate (Matched XGBoost)</td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>0 / 125 (0.0%)</td>
-<td>105.7</td>
+<td>113.0</td>
 <td><strong>2.3</strong></td>
 </tr>
 <tr>
@@ -1274,40 +1261,48 @@ id="table-4-production-hardware-recommendation-benchmark-under-35-ms-latency-sla
 <td>125 / 125</td>
 <td>0.0</td>
 <td>1 / 125 (0.8%)</td>
-<td>105.7</td>
-<td>4.7</td>
+<td>113.0</td>
+<td>4.9</td>
+</tr>
+<tr>
+<td>Calibrated Conformal (Matched XGBoost)</td>
+<td>125 / 125</td>
+<td>0.0</td>
+<td>0 / 125 (0.0%)</td>
+<td>113.7</td>
+<td>3.0</td>
 </tr>
 <tr>
 <td>Point Estimate (SHIFT-GPU PICAN)</td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>0 / 125 (0.0%)</td>
-<td>115.2</td>
-<td>11.8</td>
+<td>123.4</td>
+<td>12.7</td>
 </tr>
 <tr>
 <td><strong>SHIFT-GPU (Risk-Calibrated)</strong></td>
 <td><strong>125 / 125</strong></td>
 <td><strong>0.0</strong></td>
 <td><strong>0 / 125 (0.0%)</strong></td>
-<td>115.0</td>
-<td>11.6</td>
+<td>123.2</td>
+<td>12.5</td>
 </tr>
 <tr>
 <td>True Empirical Oracle</td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>0 / 125 (0.0%)</td>
-<td>103.4</td>
+<td>110.7</td>
 <td>0.0</td>
 </tr>
 </tbody>
 </table>
 <h4
-id="table-4b-multi-sla-sensitivity-across-latency-thresholds-t_max-in-20-25-30-35-40-ms">Table
+id="table-4b-multi-sla-sensitivity-across-latency-thresholds-t_max-in-20-25-30-35-40-ms-predefined-mean-aggregation">Table
 4b: Multi-SLA sensitivity across latency thresholds <span
-class="math inline">\(T_{\max} \in \{20, 25, 30, 35, 40\}\)</span>
-ms</h4>
+class="math inline">\(T_{\max} \in \{20, 25, 30, 35, 40\}\)</span> ms
+(predefined mean aggregation)</h4>
 <table style="width:100%;">
 <colgroup>
 <col style="width: 14%" />
@@ -1337,8 +1332,8 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>64 / 125 (51.2%)</td>
-<td>102.5</td>
-<td>185.5</td>
+<td>107.3</td>
+<td>198.6</td>
 </tr>
 <tr>
 <td></td>
@@ -1346,8 +1341,8 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>31 / 125 (24.8%)</td>
-<td>104.8</td>
-<td>98.1</td>
+<td>112.4</td>
+<td>111.0</td>
 </tr>
 <tr>
 <td></td>
@@ -1355,8 +1350,8 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>2 / 125 (1.6%)</td>
-<td>118.4</td>
-<td>12.2</td>
+<td>126.6</td>
+<td>12.6</td>
 </tr>
 <tr>
 <td></td>
@@ -1364,8 +1359,17 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>0 / 125 (0.0%)</td>
-<td>113.3</td>
-<td>3.6</td>
+<td>121.2</td>
+<td>3.5</td>
+</tr>
+<tr>
+<td></td>
+<td>Matched XGBoost (Calibrated)</td>
+<td>125 / 125</td>
+<td>0.0</td>
+<td>2 / 125 (1.6%)</td>
+<td>129.1</td>
+<td>15.1</td>
 </tr>
 <tr>
 <td></td>
@@ -1373,8 +1377,8 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>3 / 125 (2.4%)</td>
-<td>118.1</td>
-<td>15.0</td>
+<td>126.4</td>
+<td>15.7</td>
 </tr>
 <tr>
 <td></td>
@@ -1382,8 +1386,8 @@ ms</strong></td>
 <td><strong>125 / 125</strong></td>
 <td><strong>0.0</strong></td>
 <td><strong>0 / 125 (0.0%)</strong></td>
-<td><strong>121.1</strong></td>
-<td><strong>11.4</strong></td>
+<td><strong>129.3</strong></td>
+<td><strong>11.6</strong></td>
 </tr>
 <tr>
 <td></td>
@@ -1391,7 +1395,7 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>0 / 125 (0.0%)</td>
-<td>109.6</td>
+<td>117.7</td>
 <td>0.0</td>
 </tr>
 <tr>
@@ -1400,18 +1404,18 @@ ms</strong></td>
 <td>Minimum TDP (Naive)</td>
 <td>125 / 125</td>
 <td>0.0</td>
-<td>57 / 125 (45.6%)</td>
-<td>102.5</td>
-<td>176.0</td>
+<td>58 / 125 (46.4%)</td>
+<td>107.3</td>
+<td>189.5</td>
 </tr>
 <tr>
 <td></td>
 <td>Minimum TDP + Roofline</td>
 <td>125 / 125</td>
 <td>0.0</td>
-<td>11 / 125 (8.8%)</td>
-<td>103.7</td>
-<td>20.9</td>
+<td>12 / 125 (9.6%)</td>
+<td>111.1</td>
+<td>24.2</td>
 </tr>
 <tr>
 <td></td>
@@ -1419,17 +1423,26 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>3 / 125 (2.4%)</td>
-<td>109.5</td>
-<td>10.8</td>
+<td>117.1</td>
+<td>11.3</td>
 </tr>
 <tr>
 <td></td>
 <td>XGBoost + Roofline Point</td>
 <td>125 / 125</td>
 <td>0.0</td>
-<td>1 / 125 (0.8%)</td>
-<td>107.0</td>
-<td>4.5</td>
+<td>2 / 125 (1.6%)</td>
+<td>114.6</td>
+<td>5.9</td>
+</tr>
+<tr>
+<td></td>
+<td>Matched XGBoost (Calibrated)</td>
+<td>125 / 125</td>
+<td>0.0</td>
+<td>2 / 125 (1.6%)</td>
+<td>124.6</td>
+<td>16.0</td>
 </tr>
 <tr>
 <td></td>
@@ -1437,8 +1450,8 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>3 / 125 (2.4%)</td>
-<td>116.3</td>
-<td>16.5</td>
+<td>124.5</td>
+<td>17.5</td>
 </tr>
 <tr>
 <td></td>
@@ -1446,8 +1459,8 @@ ms</strong></td>
 <td><strong>125 / 125</strong></td>
 <td><strong>0.0</strong></td>
 <td><strong>0 / 125 (0.0%)</strong></td>
-<td><strong>117.1</strong></td>
-<td><strong>12.3</strong></td>
+<td><strong>125.5</strong></td>
+<td><strong>13.0</strong></td>
 </tr>
 <tr>
 <td></td>
@@ -1455,7 +1468,7 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>0 / 125 (0.0%)</td>
-<td>104.9</td>
+<td>112.5</td>
 <td>0.0</td>
 </tr>
 <tr>
@@ -1465,8 +1478,8 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>49 / 125 (39.2%)</td>
-<td>102.5</td>
-<td>161.1</td>
+<td>107.3</td>
+<td>171.7</td>
 </tr>
 <tr>
 <td></td>
@@ -1474,8 +1487,8 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>7 / 125 (5.6%)</td>
-<td>104.6</td>
-<td>29.1</td>
+<td>112.0</td>
+<td>31.9</td>
 </tr>
 <tr>
 <td></td>
@@ -1483,8 +1496,8 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>1 / 125 (0.8%)</td>
-<td>106.3</td>
-<td>4.8</td>
+<td>113.7</td>
+<td>4.9</td>
 </tr>
 <tr>
 <td></td>
@@ -1492,8 +1505,17 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>1 / 125 (0.8%)</td>
-<td>105.9</td>
+<td>113.2</td>
 <td>4.5</td>
+</tr>
+<tr>
+<td></td>
+<td>Matched XGBoost (Calibrated)</td>
+<td>125 / 125</td>
+<td>0.0</td>
+<td>1 / 125 (0.8%)</td>
+<td>114.7</td>
+<td>6.0</td>
 </tr>
 <tr>
 <td></td>
@@ -1501,8 +1523,8 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>2 / 125 (1.6%)</td>
-<td>115.6</td>
-<td>15.4</td>
+<td>123.8</td>
+<td>16.4</td>
 </tr>
 <tr>
 <td></td>
@@ -1510,8 +1532,8 @@ ms</strong></td>
 <td><strong>125 / 125</strong></td>
 <td><strong>0.0</strong></td>
 <td><strong>0 / 125 (0.0%)</strong></td>
-<td><strong>116.1</strong></td>
-<td><strong>12.3</strong></td>
+<td><strong>124.3</strong></td>
+<td><strong>13.0</strong></td>
 </tr>
 <tr>
 <td></td>
@@ -1519,7 +1541,7 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>0 / 125 (0.0%)</td>
-<td>103.8</td>
+<td>111.3</td>
 <td>0.0</td>
 </tr>
 <tr>
@@ -1529,8 +1551,8 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>44 / 125 (35.2%)</td>
-<td>102.5</td>
-<td>142.9</td>
+<td>107.3</td>
+<td>151.9</td>
 </tr>
 <tr>
 <td></td>
@@ -1538,8 +1560,8 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>12 / 125 (9.6%)</td>
-<td>106.3</td>
-<td>65.4</td>
+<td>113.2</td>
+<td>69.7</td>
 </tr>
 <tr>
 <td></td>
@@ -1547,7 +1569,7 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>0 / 125 (0.0%)</td>
-<td>105.7</td>
+<td>113.0</td>
 <td>2.3</td>
 </tr>
 <tr>
@@ -1556,8 +1578,17 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>1 / 125 (0.8%)</td>
-<td>105.7</td>
-<td>4.7</td>
+<td>113.0</td>
+<td>4.9</td>
+</tr>
+<tr>
+<td></td>
+<td>Matched XGBoost (Calibrated)</td>
+<td>125 / 125</td>
+<td>0.0</td>
+<td>0 / 125 (0.0%)</td>
+<td>113.7</td>
+<td>3.0</td>
 </tr>
 <tr>
 <td></td>
@@ -1565,8 +1596,8 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>0 / 125 (0.0%)</td>
-<td>115.2</td>
-<td>11.8</td>
+<td>123.4</td>
+<td>12.7</td>
 </tr>
 <tr>
 <td></td>
@@ -1574,8 +1605,8 @@ ms</strong></td>
 <td><strong>125 / 125</strong></td>
 <td><strong>0.0</strong></td>
 <td><strong>0 / 125 (0.0%)</strong></td>
-<td><strong>115.0</strong></td>
-<td><strong>11.6</strong></td>
+<td><strong>123.2</strong></td>
+<td><strong>12.5</strong></td>
 </tr>
 <tr>
 <td></td>
@@ -1583,7 +1614,7 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>0 / 125 (0.0%)</td>
-<td>103.4</td>
+<td>110.7</td>
 <td>0.0</td>
 </tr>
 <tr>
@@ -1592,18 +1623,18 @@ ms</strong></td>
 <td>Minimum TDP (Naive)</td>
 <td>125 / 125</td>
 <td>0.0</td>
-<td>39 / 125 (31.2%)</td>
-<td>102.5</td>
-<td>119.2</td>
+<td>40 / 125 (32.0%)</td>
+<td>107.3</td>
+<td>129.4</td>
 </tr>
 <tr>
 <td></td>
 <td>Minimum TDP + Roofline</td>
 <td>125 / 125</td>
 <td>0.0</td>
-<td>11 / 125 (8.8%)</td>
-<td>105.7</td>
-<td>49.6</td>
+<td>12 / 125 (9.6%)</td>
+<td>112.3</td>
+<td>55.6</td>
 </tr>
 <tr>
 <td></td>
@@ -1611,8 +1642,8 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>0 / 125 (0.0%)</td>
-<td>105.5</td>
-<td>2.2</td>
+<td>112.7</td>
+<td>2.0</td>
 </tr>
 <tr>
 <td></td>
@@ -1620,17 +1651,26 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>0 / 125 (0.0%)</td>
-<td>105.5</td>
-<td>2.1</td>
+<td>112.7</td>
+<td>2.0</td>
+</tr>
+<tr>
+<td></td>
+<td>Matched XGBoost (Calibrated)</td>
+<td>125 / 125</td>
+<td>0.0</td>
+<td>1 / 125 (0.8%)</td>
+<td>113.0</td>
+<td>4.9</td>
 </tr>
 <tr>
 <td></td>
 <td>SHIFT-GPU PICAN Point</td>
 <td>125 / 125</td>
 <td>0.0</td>
-<td>2 / 125 (1.6%)</td>
-<td>114.1</td>
-<td>16.0</td>
+<td>3 / 125 (2.4%)</td>
+<td>122.3</td>
+<td>20.2</td>
 </tr>
 <tr>
 <td></td>
@@ -1638,8 +1678,8 @@ ms</strong></td>
 <td><strong>125 / 125</strong></td>
 <td><strong>0.0</strong></td>
 <td><strong>0 / 125 (0.0%)</strong></td>
-<td><strong>115.2</strong></td>
-<td><strong>11.8</strong></td>
+<td><strong>123.4</strong></td>
+<td><strong>12.7</strong></td>
 </tr>
 <tr>
 <td></td>
@@ -1647,14 +1687,90 @@ ms</strong></td>
 <td>125 / 125</td>
 <td>0.0</td>
 <td>0 / 125 (0.0%)</td>
-<td>103.4</td>
+<td>110.6</td>
 <td>0.0</td>
 </tr>
 </tbody>
 </table>
+<h4
+id="table-4c-replay-aggregation-sensitivity-across-all-778-repeated-measurement-groups-0-abstentions-across-all-cells">Table
+4c: Replay aggregation sensitivity across all 778 repeated-measurement
+groups (0 abstentions across all cells)</h4>
+<table>
+<colgroup>
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr>
+<th>Rule</th>
+<th>SLA</th>
+<th>Min-TDP+Roof</th>
+<th>XGB Point</th>
+<th>XGB+Roof</th>
+<th>XGB Calibrated</th>
+<th>PICAN Point</th>
+<th>SHIFT-GPU (Cal.)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mean</code></td>
+<td>20–40 ms</td>
+<td>31, 12, 7, 12, 12 / 125</td>
+<td>2, 3, 1, 0, 0 / 125</td>
+<td>0, 2, 1, 1, 0 / 125</td>
+<td>2, 2, 1, 0, 1 / 125 (113.0–129.1 W)</td>
+<td>3, 3, 2, 0, 3 / 125</td>
+<td><strong>0 / 125 everywhere (123.2–129.3 W)</strong></td>
+</tr>
+<tr>
+<td><code>median</code></td>
+<td>20–40 ms</td>
+<td>31, 12, 7, 12, 12 / 125</td>
+<td>2, 3, 1, 0, 0 / 125</td>
+<td>0, 2, 1, 1, 0 / 125</td>
+<td>2, 2, 1, 0, 1 / 125 (114.4–130.5 W)</td>
+<td>3, 3, 2, 0, 3 / 125</td>
+<td><strong>0 / 125 everywhere (124.7–130.7 W)</strong></td>
+</tr>
+<tr>
+<td><code>worst_itl</code></td>
+<td>20–40 ms</td>
+<td>31, 12, 8, 12, 12 / 125</td>
+<td>2, 3, 1, 0, 0 / 125</td>
+<td>0, 2, 1, 1, 0 / 125</td>
+<td>2, 2, 1, 0, 1 / 125 (113.0–129.1 W)</td>
+<td>3, 4, 2, 0, 3 / 125</td>
+<td><strong>0 / 125 everywhere (123.2–129.3 W)</strong></td>
+</tr>
+<tr>
+<td><code>last_row</code></td>
+<td>20–40 ms</td>
+<td>31, 11, 7, 12, 11 / 125</td>
+<td>2, 3, 1, 0, 0 / 125</td>
+<td>0, 1, 1, 1, 0 / 125</td>
+<td>2, 1, 1, 0, 0 / 125 (105.7–120.7 W)</td>
+<td>3, 3, 2, 0, 2 / 125</td>
+<td><strong>0 / 125 everywhere (115.0–121.1 W)</strong></td>
+</tr>
+</tbody>
+</table>
 <p>Across all five evaluated thresholds, <strong>risk-calibrated
-SHIFT-GPU is the only policy maintaining 0 / 125 (0.0%) SLA violations
-with 0 abstentions everywhere</strong>.</p>
+SHIFT-GPU is the only evaluated non-oracle policy maintaining 0 / 125
+(0.0%) SLA violations with 0 abstentions</strong>, whereas
+conformal-calibrated XGBoost incurs 2 violations at 20 ms for nearly
+identical power (129.06 W vs. 129.32 W) while matching 0 violations at
+lower power under the relaxed 35 ms threshold (113.65 W vs. 123.15 W).
+Table 4c confirms SHIFT-GPU’s zero-violation rate holds invariantly
+across <code>mean</code>, <code>median</code>, <code>worst_itl</code>,
+and <code>last_row</code> rules.</p>
 <figure>
 <img src="figures/fig5_per_architecture_error_panel.png"
 alt="Figure 5: Empirical relative error distributions across NVIDIA GPU microarchitectural families." />
@@ -1730,9 +1846,9 @@ to 4.0% (5 / 125). Both smooth neural Roofline-residual models (PICAN
 6.83% with 0.0% SLA violations, Flat MLP+Roofline 6.42% with 0.8%
 violations) fall within single-seed variation (<span
 class="math inline">\(\pm 0.75\%\)</span>) and substantially outperform
-XGBoost+Roofline (10.68%) and Matched XGBoost (11.98%), confirming
-continuous neural Roofline-residual modeling as the central driver of
-cross-GPU extrapolation.</p>
+XGBoost+Roofline (10.68%) and Matched XGBoost (11.98%). These
+comparisons support the use of neural Roofline-residual models under the
+evaluated GPU holdouts.</p>
 <figure>
 <img src="figures/fig7_summary_heatmap.png"
 alt="Figure 7: Systematic component ablation and 35 ms selection frontier." />
@@ -1751,13 +1867,22 @@ Higher-throughput GPUs finishing inference bursts faster frequently
 consume less total Joules than low-TDP accelerators running slowly.</p>
 <h3 id="integration-into-cloud-schedulers-kubernetes-slurm">7.2
 Integration into Cloud Schedulers (Kubernetes / Slurm)</h3>
-<p>SHIFT-GPU integrates cleanly as a sub-5 ms cluster admission
-controller complementing node-level power coordination [5, 6, 7] and
-queueing risk bounds [10]. When unfamiliar hardware is encountered
-(<span class="math inline">\(d_{\text{shift}} &gt; 3.0\)</span>), the
-scheduler widens conformal bounds automatically via Mahalanobis distance
-and can optionally trigger uniform random probing once larger
-calibration batches are justified.</p>
+<p>SHIFT-GPU integrates into cluster orchestrators as a lightweight
+admission controller alongside node-level power coordination [5, 6, 7].
+While queueing-theoretic studies analyze end-to-end power versus
+response-time trade-offs under active queueing [10], SHIFT-GPU targets
+offline placement and calibrates empirical upper bounds specifically on
+<strong>mean inter-token latency</strong> rather than measuring queueing
+delay or tail percentiles (p95/p99 ITL). In a dedicated CPU timing
+benchmark (<code>table_scheduler_timing.csv</code>) spanning 250
+post-warmup single-query evaluations over the 10-model ensemble (five
+ITL + five power), conformal upper bounds, and feasibility ranking over
+8 candidate GPUs, placement inference completes in <strong>8.61 ms
+median (10.35 ms mean, 18.08 ms p95)</strong>. When unfamiliar hardware
+is encountered (<span class="math inline">\(d_{\text{shift}} &gt;
+3.0\)</span>), the scheduler widens conformal bounds automatically via
+Mahalanobis distance and can optionally trigger uniform random probing
+once larger calibration batches are justified.</p>
 <hr />
 <h2 id="threats-to-validity-and-limitations">8. Threats to Validity and
 Limitations</h2>
@@ -1765,8 +1890,9 @@ Limitations</h2>
 <li><strong>Calibration under hardware shift:</strong> Split conformal
 prediction requires exchangeability, which distinct GPU populations
 violate. Shift-adjusted calibration lifts coverage to 86.8% (upper) and
-77.0% (two-sided), vs. 82.8% and 69.5% uncalibrated, though H100 (65.6%)
-and V100 (68.8%) remain below 90%.</li>
+77.0% (two-sided), vs. 82.8% and 69.5% uncalibrated, both below the
+nominal 90% target. Coverage varies by GPU, including H100 NVL (65.6%)
+and V100 (68.8%).</li>
 <li><strong>Workload-hardware attention dynamics:</strong> Under
 pairwise inputs (<span class="math inline">\(L_k = 1\)</span>), <span
 class="math inline">\(\mathrm{softmax}=1.0\)</span>, making dual-encoder
@@ -1775,11 +1901,17 @@ PICAN (6.83%, 0.0% SLA violations) and concatenated MLP+Roofline (6.42%,
 class="math inline">\(\pm 0.75\%\)</span>). Extending to list-wise
 multi-GPU sequences (<span class="math inline">\(L_k &gt; 1\)</span>) is
 left for future work.</li>
-<li><strong>Power prediction and conservative hedging:</strong> 5-seed
-PICAN achieves 13.44% zero-shot LOGO Power MdAPE vs. 12.52% for Matched
-XGBoost, leading calibrated SHIFT-GPU to trade +9.3 W at 35 ms (115.0 W
-vs. 105.7 W) for universal 0 / 125 SLA compliance across all 20–40 ms
-thresholds.</li>
+<li><strong>Power prediction and conservative hedging:</strong> In
+leave-one-GPU-out evaluation, 5-seed PICAN records 13.44% power MdAPE,
+compared with 12.52% for matched XGBoost. At the 35 ms threshold under
+predefined mean group aggregation, matched XGBoost point prediction
+(113.0 W), conformal-calibrated XGBoost (113.65 W), and calibrated
+SHIFT-GPU (123.15 W) all record zero observed violations in offline
+replay (vs. 105.7 W, 106.3 W, and 115.0 W under last-row selection);
+under the tighter 20 ms SLA, calibrated SHIFT-GPU eliminates calibrated
+XGBoost’s 2 violations at nearly identical power (129.32 W vs. 129.06
+W). Calibrated SHIFT-GPU records zero observed violations and zero
+abstentions at each of the five tested thresholds.</li>
 <li><strong>Few-shot acquisition:</strong> Uniform Random (7.37%–7.62%)
 outperformed ROAA (7.93%–8.10%) at <span class="math inline">\(k \in
 \{1, 3, 5\}\)</span>, while zero-shot 5-seed ensembles already reached
@@ -1789,33 +1921,53 @@ NVIDIA GPUs running vLLM under FP16/BF16 precision.</li>
 </ul>
 <hr />
 <h2 id="conclusion">9. Conclusion</h2>
-<p>We presented SHIFT-GPU, a physics-guided, risk-calibrated framework
-for predicting LLM inference latency and selecting energy-efficient
-accelerators under hardware covariate shift. Across 4,163 configurations
-spanning 42 LLMs (0.12B–27B) and 8 NVIDIA GPUs under zero-leakage LOGO
-evaluation, SHIFT-GPU reduces ITL MdAPE from 11.98% (matched XGBoost)
-and 10.68% (XGBoost+Roofline) to <strong>6.83%</strong> (43.0% and 36.1%
-relative reductions), and reaches <strong>6.21% MdAPE</strong> in
-42-model LOLO validation. In offline SLA replay across <span
-class="math inline">\(\{20, 25, 30, 35, 40\}\)</span> ms,
-risk-calibrated SHIFT-GPU is the only policy maintaining <strong>0
-violations out of 125 accepted workloads (0.0%, 0 abstentions)</strong>
-at every tested threshold.</p>
+<p>We presented SHIFT-GPU, an applied framework that converts calibrated
+estimates of mean inter-token latency on held-out GPUs into
+power-minimizing, SLA-constrained hardware selections and quantifies the
+resulting trade-offs. Distinct from unseen-GPU regression models
+(WattGPU [11]), Roofline latency correctors (Imai et al. [13]),
+heterogeneous cost optimizers over profiled GPUs (FlexLLM [15]), and
+conformal routers over pre-deployed endpoints (Rif’an et al. [16]),
+calibrated SHIFT-GPU achieves <strong>zero observed violations and zero
+abstentions among 125 workloads at each of five thresholds</strong>
+(<span class="math inline">\(T_{\max} \in \{20, 25, 30, 35,
+40\}\)</span> ms) across mean, median, worst-case, and chronological
+last-row aggregation. At 20 ms under mean aggregation, calibrated
+SHIFT-GPU eliminates conformal-calibrated XGBoost’s 2 violations (1.6%)
+at nearly identical power (129.32 W vs. 129.06 W), whereas at 35 ms
+calibrated XGBoost matches zero violations at lower power (113.65 W
+vs. 123.15 W). The empirical upper latency bound reaches 86.8% held-out
+coverage.</p>
+<p>Under NaN-blinded LOGO evaluation across 4,163 configurations (42
+LLMs, 8 NVIDIA GPUs), SHIFT-GPU lowers ITL MdAPE from 11.98% (matched
+XGBoost) and 10.68% (Roofline XGBoost) to <strong>6.83%</strong>, and
+reaches <strong>6.21%</strong> under 42-model LOLO validation
+(vs. 7.72%). Removing the Roofline floor degrades MdAPE to 31.70%, while
+a flat Roofline MLP reaches 6.42%—confirming the value of
+Roofline-guided neural prediction while leaving any cross-attention gain
+unestablished. Small-shot FiLM probing (<span class="math inline">\(k
+\in \{1, 3, 5\}\)</span>) increases median latency error relative to the
+zero-shot ensemble. Together, these findings establish the practical
+accuracy, safety margins, and power trade-offs of uncertainty-aware GPU
+selection on unseen hardware.</p>
 <hr />
 <h2 id="data-and-code-availability">Data and Code Availability</h2>
 <p>All source code, deterministic Roofline engine, 5-seed evaluation
 pipelines, NaN-blinded verification checks, and figure/table generation
 scripts are publicly available at:
-<code>https://github.com/PandiaJason/SHIFT-GPU</code>.</p>
+<code>https://github.com/PandiaJason/SHIFT-GPU</code>. The underlying
+empirical profiling dataset builds upon WattGPU [11].</p>
 <hr />
 <h2 id="references">References</h2>
 <ol type="1">
 <li>Strubell, E., Ganesh, A., McCallum, A., 2019. Energy and policy
-considerations for deep learning in NLP. In: Proceedings of ACL,
-pp. 3645–3650.</li>
+considerations for deep learning in NLP. In: Proceedings of the 57th
+Annual Meeting of the Association for Computational Linguistics (ACL),
+pp. 3645–3650. https://doi.org/10.18653/v1/P19-1355.</li>
 <li>Patterson, D., Gonzalez, J., Le, Q., Liang, C., Munguia, L.-M.,
-Rothchild, D., So, D., Texier, M., Dean, J., 2021. Carbon emissions and
-large neural network training. arXiv preprint arXiv:2104.10350.</li>
+Rothchild, D., So, D., Texier, M., Dean, J., 2021. Carbon Emissions and
+Large Neural Network Training. arXiv preprint arXiv:2104.10350.
+https://arxiv.org/abs/2104.10350.</li>
 <li>Desislavov, R., Martínez-Plumed, F., Hernández-Orallo, J., 2023.
 Trends in AI inference energy consumption: Beyond the
 performance-vs-parameter laws of deep learning. Sustainable Computing:
@@ -1824,7 +1976,8 @@ https://doi.org/10.1016/j.suscom.2023.100857.</li>
 <li>Kwon, W., Li, Z., Zhuang, S., Sheng, Y., Zheng, L., Yu, C. H.,
 Gonzalez, J. E., Zhang, H., Stoica, I., 2023. Efficient memory
 management for large language model serving with PagedAttention. In:
-Proceedings of ACM SOSP, pp. 611–626.</li>
+Proceedings of the 29th ACM Symposium on Operating Systems Principles
+(SOSP), pp. 611–626. https://doi.org/10.1145/3600006.3613165.</li>
 <li>Malekloo, M.-H., Kara, N., El Barachi, M., 2018. An energy efficient
 and SLA compliant approach for resource allocation and consolidation in
 cloud computing environments. Sustainable Computing: Informatics and
@@ -1855,27 +2008,54 @@ perspective. Sustainable Computing: Informatics and Systems 48, 101220.
 https://doi.org/10.1016/j.suscom.2025.101220.</li>
 <li>Fadel Argerich, M., Fürst, J., Patiño-Martínez, M., 2026. WattGPU:
 Predicting inference power and latency on unseen GPUs and LLMs. In:
-Proceedings of CEUR Workshop Proceedings, vol. 4275, CEUR-WS.org.</li>
-<li>Aminabadi, R. Y., et al., 2022. DeepSpeed-Inference: Enabling
-efficient inference of transformer models at unprecedented scale. In:
-Proceedings of SC, pp. 1–15.
-https://doi.org/10.1109/SC41404.2022.00051.</li>
+Proceedings of the 1st Workshop on Sustainability and
+Resource-Efficiency of Artificial Intelligence @ IJCAI 2026, CEUR
+Workshop Proceedings, vol. 4275, CEUR-WS.org; arXiv:2607.02391.
+https://ceur-ws.org/Vol-4275/paper7.pdf.</li>
+<li>Chen, T., Guestrin, C., 2016. XGBoost: A scalable tree boosting
+system. In: Proceedings of the 22nd ACM SIGKDD International Conference
+on Knowledge Discovery and Data Mining (KDD), ACM, pp. 785–794.
+https://doi.org/10.1145/2939672.2939785.</li>
+<li>Imai, S., Nakazawa, R., Amaral, M., Choochotkaew, S., Chiba, T.,
+2024. Predicting LLM Inference Latency: A Roofline-Driven ML Method. In:
+Workshop on Machine Learning for Systems at NeurIPS.
+https://research.ibm.com/publications/predicting-llm-inference-latency-a-roofline-driven-ml-method.</li>
 <li>Williams, S., Waterman, A., Patterson, D., 2009. Roofline: An
 insightful visual performance model for multicore architectures.
-Communications of the ACM 52 (4), 65–76.</li>
+Communications of the ACM 52 (4), 65–76.
+https://doi.org/10.1145/1498765.1498785.</li>
+<li>Kim, K., Kim, J., Kim, J. J., Li, D., Kim, Y., 2025. FlexLLM:
+Flexible and cost-efficient LLM serving with heterogeneous GPUs. In:
+Proceedings of the IEEE 33rd International Symposium on Modeling,
+Analysis and Simulation of Computer and Telecommunication Systems
+(MASCOTS), IEEE, pp. 1–8.
+https://doi.org/10.1109/MASCOTS67699.2025.11283352.</li>
+<li>Rif’an, M., Billiranto, M. N., Basri, H., 2026. Freshness-aware LLM
+inference routing across heterogeneous cloud-edge domains: Empirical
+evaluation of SLO-risk calibration under stale telemetry. Network 6 (4),
+108. https://doi.org/10.3390/network6040108.</li>
+<li>Aminabadi, R. Y., Rajbhandari, S., Awan, A. A., Li, C., Li, D.,
+Zheng, E., Ruwase, O., Smith, S., Zhang, M., Rasley, J., He, Y., 2022.
+DeepSpeed-Inference: Enabling efficient inference of transformer models
+at unprecedented scale. In: Proceedings of the International Conference
+for High Performance Computing, Networking, Storage and Analysis (SC),
+pp. 1–15. https://doi.org/10.1109/SC41404.2022.00051.</li>
 <li>Angelopoulos, A. N., Bates, S., 2023. Conformal Prediction: A Gentle
 Introduction. Foundations and Trends in Machine Learning 16 (4),
 494–591. https://doi.org/10.1561/2200000101.</li>
 <li>Tibshirani, R. J., Barber, R. F., Candès, E., Ramdas, A., 2019.
-Conformal prediction under covariate shift. In: NeurIPS, vol. 32.</li>
-<li>Settles, B., 2009. Active learning literature survey. Technical
-Report 1648, University of Wisconsin–Madison.</li>
+Conformal prediction under covariate shift. In: Advances in Neural
+Information Processing Systems (NeurIPS), vol. 32, pp. 2526–2536.</li>
+<li>Settles, B., 2009. Active learning literature survey. Computer
+Sciences Technical Report 1648, University of Wisconsin–Madison.</li>
 <li>Perez, E., Strub, F., de Vries, H., Dumoulin, V., Courville, A.,
 2018. FiLM: Visual reasoning with a general conditioning layer. In:
-AAAI, vol. 32 (1).</li>
+Proceedings of the AAAI Conference on Artificial Intelligence, vol. 32,
+pp. 3942–3951. https://doi.org/10.1609/aaai.v32i1.11671.</li>
 <li>Fadel Argerich, M., Fürst, J., Patiño-Martínez, M., 2026. Watt
 Counts: Energy-Aware Benchmark for Sustainable LLM Inference on
-Heterogeneous GPU Architectures. arXiv preprint arXiv:2604.09048.</li>
+Heterogeneous GPU Architectures. arXiv preprint arXiv:2604.09048.
+https://arxiv.org/abs/2604.09048.</li>
 </ol>
 </body>
 </html>

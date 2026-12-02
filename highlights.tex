@@ -2,9 +2,9 @@
 % 3 to 5 bullet points, max 85 characters per bullet point
 
 \begin{itemize}
-    \item Cuts unseen GPU latency error from 11.98\% to 6.83\% (-43.0\%) over XGBoost.
-    \item Outperforms Roofline-augmented XGBoost (10.68\% to 6.83\%, -36.1\%) across 8 GPUs.
-    \item Achieves 6.21\% LOLO error across 42 LLMs under strict NaN-blinded verification.
-    \item Conformal bounds maintain 0/125 SLA violations across 20--40 ms latency thresholds.
-    \item Reproducible open-source pipeline, 5-seed benchmarks, and tables publicly released.
+    \item Selects GPUs under latency uncertainty on held-out hardware with 0/125 violations.
+    \item Measures violation, workload acceptance, and power trade-offs across 20--40 ms.
+    \item Couples Mahalanobis shift-adjusted conformal bounds with 5-seed NLL ensembles.
+    \item Roofline neural models achieve 6.42\%--6.83\% ITL MdAPE vs.\ 10.68\%--11.98\% trees.
+    \item Validates 4,163 configs across 42 LLMs and 8 GPUs with open code and benchmarks.
 \end{itemize}

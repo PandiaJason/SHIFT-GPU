@@ -16,6 +16,7 @@ _POLICY_SELECTORS = {
     "min_tdp_roofline": ("itl_roofline", "tdp"),
     "xgb_point": ("itl_xgb_point", "power_pred_xgb"),
     "xgb_roof_point": ("itl_xgb_roof_point", "power_pred_xgb"),
+    "xgb_calibrated": ("itl_xgb_upper", "power_pred_xgb"),
     "pican_point": ("itl_pican_point", "power_pred_pican"),
     "shift_gpu_calibrated": ("itl_pican_upper", "power_pred_pican"),
     "risk_calibrated": ("itl_pican_upper", "power_pred_pican"),

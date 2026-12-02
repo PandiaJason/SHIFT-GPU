@@ -237,13 +237,14 @@ def main():
     # ==========================================================================
     print("Generating Figure 6...")
     fig, axes = plt.subplots(1, 3, figsize=(11.5, 3.8))
-    workloads = df_preds[["model", "scenario"]].drop_duplicates().reset_index(drop=True)
-    unique_gpus = df_preds["gpu_db_name"].unique()
-    lookup = {(r["model"], r["scenario"], r["gpu_db_name"]): r for _, r in df_preds.iterrows()}
+    df_agg = df_preds.groupby(["model", "scenario", "gpu_db_name"], as_index=False, sort=True).mean(numeric_only=True)
+    workloads = df_agg[["model", "scenario"]].drop_duplicates().reset_index(drop=True)
+    unique_gpus = sorted(df_agg["gpu_db_name"].unique())
+    lookup = {(r["model"], r["scenario"], r["gpu_db_name"]): r for _, r in df_agg.iterrows()}
 
     for i, t_max in enumerate([0.020, 0.030, 0.035]):
         ax = axes[i]
-        regs = {"min_tdp_roofline": [], "xgb_point": [], "xgb_roof_point": [], "shift_gpu_calibrated": []}
+        regs = {"min_tdp_roofline": [], "xgb_point": [], "xgb_roof_point": [], "xgb_calibrated": [], "shift_gpu_calibrated": []}
         for _, w in workloads.iterrows():
             m, sc = w["model"], w["scenario"]
             orac = [lookup[(m, sc, g)]["power_true"] for g in unique_gpus if (m, sc, g) in lookup and lookup[(m, sc, g)]["itl_true"] <= t_max]
@@ -252,6 +253,7 @@ def main():
                 ("min_tdp_roofline", "itl_roofline", "thermal_design_power_w"),
                 ("xgb_point", "itl_pred_xgb", "power_pred_xgb"),
                 ("xgb_roof_point", "itl_pred_xgb_roof", "power_pred_xgb"),
+                ("xgb_calibrated", "itl_xgb_upper", "power_pred_xgb"),
                 ("shift_gpu_calibrated", "itl_bound_upper", "power_pred_pican"),
             ]:
                 cands = [
@@ -271,14 +273,15 @@ def main():
 
         req_x = np.arange(1, len(workloads) + 1)
         ax.plot(req_x, np.cumsum(regs["min_tdp_roofline"]), color="#b91c1c", linestyle=":", linewidth=1.6, label="Min-TDP (Roofline)")
-        ax.plot(req_x, np.cumsum(regs["xgb_point"]), color=c_fixed, linestyle="--", linewidth=1.6, label="Matched XGBoost")
-        ax.plot(req_x, np.cumsum(regs["xgb_roof_point"]), color=c_roofx, linestyle="-.", linewidth=1.5, label="XGBoost + Roofline")
+        ax.plot(req_x, np.cumsum(regs["xgb_point"]), color=c_fixed, linestyle="--", linewidth=1.5, label="XGBoost Point")
+        ax.plot(req_x, np.cumsum(regs["xgb_roof_point"]), color=c_roofx, linestyle="-.", linewidth=1.4, label="XGBoost + Roofline")
+        ax.plot(req_x, np.cumsum(regs["xgb_calibrated"]), color="#7c3aed", linestyle=(0, (3, 1, 1, 1)), linewidth=1.6, label="XGBoost (Calibrated)")
         ax.plot(req_x, np.cumsum(regs["shift_gpu_calibrated"]), color=c_adapt, linewidth=2.0, label="SHIFT-GPU (Calibrated)")
         ax.set_xlabel("Evaluation Workload Index (1–125)")
         if i == 0:
             ax.set_ylabel("Cumulative Operational Regret (Eq. 2)")
         ax.set_title(f"({chr(97+i)}) Cluster Regret ($T_{{\\max}} = {int(t_max*1000)}$ ms)")
-        ax.legend(loc="upper left", fontsize=7.3, framealpha=0.92)
+        ax.legend(loc="upper left", fontsize=7.0, framealpha=0.92)
     save_fig("fig6_cumulative_regret_panel.png")
 
     # ==========================================================================
@@ -311,11 +314,12 @@ def main():
     ax = axes[1]
     pol_plot = df_rec[df_rec["policy"] != "min_tdp_naive"].copy()
     pol_meta = {
-        "oracle": ("True Oracle", c_event, "*", (-24, 24), 4, 150),
-        "xgb_point": ("XGBoost Point", c_fixed, "o", (16, 10), 4, 100),
-        "xgb_roof_point": ("XGB + Roofline", c_roofx, "s", (12, 24), 4, 100),
-        "pican_point": ("PICAN Point", "#fb923c", "^", (-55, 22), 3, 115),
-        "shift_gpu_calibrated": ("SHIFT-GPU (Calibrated)", c_adapt, "D", (-15, 42), 5, 95),
+        "oracle": ("True Oracle", c_event, "*", (-26, 28), 4, 150),
+        "xgb_point": ("XGBoost Point", c_fixed, "o", (-34, -24), 4, 100),
+        "xgb_roof_point": ("XGB + Roofline", c_roofx, "s", (10, 50), 4, 100),
+        "xgb_calibrated": ("XGBoost (Calibrated)", "#7c3aed", "P", (24, 18), 4, 105),
+        "pican_point": ("PICAN Point", "#fb923c", "^", (-60, 26), 3, 115),
+        "shift_gpu_calibrated": ("SHIFT-GPU (Calibrated)", c_adapt, "D", (-10, 48), 5, 95),
         "min_tdp_roofline": ("Min-TDP (Roofline)", "#b91c1c", "X", (10, -4), 4, 120),
     }
     for _, row in pol_plot.iterrows():
@@ -333,8 +337,8 @@ def main():
     ax.set_xlabel("Mean Selected Cluster Power Draw (Watts)")
     ax.set_ylabel("Latency SLA Violation Rate (%) at 35 ms")
     ax.set_title("(b) Production Hardware Selection: SLA Risk vs. Power")
-    ax.set_xlim(99.5, 121.5)
-    ax.set_ylim(-1.2, 11.5)
+    ax.set_xlim(pol_plot["mean_power_watts"].min() - 4.0, pol_plot["mean_power_watts"].max() + 7.5)
+    ax.set_ylim(-2.2, 11.5)
     save_fig("fig7_summary_heatmap.png")
 
     print("All publication figures regenerated cleanly!")
